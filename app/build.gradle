@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+// VERSION: bump BOTH on every release.
+//   appVersionCode - whole number, must always go up (Android refuses to install a lower or equal one over the top).
+//   appVersionName - what people see ("1.0"). Must match the GitHub release tag without the "v" (tag v1.0 -> "1.0").
+def appVersionCode = 1
+def appVersionName = '1.0'
+
+android {
+    namespace 'uk.m0ptn.speaktype'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'uk.m0ptn.speaktype'   // Never change after the first release.
+        minSdk 26                            // Android 8.0+
+        targetSdk 35
+        versionCode appVersionCode
+        versionName appVersionName
+    }
+
+    signingConfigs {
+        release {
+            // Supplied by the GitHub Actions workflow from the repo secrets (never commit the key).
+            storeFile file(System.getenv('APP_KEYSTORE') ?: 'missing.jks')
+            storePassword System.getenv('APP_STORE_PASS')
+            keyAlias System.getenv('APP_KEY_ALIAS')
+            keyPassword System.getenv('APP_KEY_PASS')
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+}
