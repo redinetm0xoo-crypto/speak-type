@@ -1,0 +1,10 @@
+v1.0 - 1 Dec 2026
+First release.
+- Floating mic bubble appears over any app when a text box is active and the keyboard is open.
+- Tap the bubble to start, tap again to stop; or hold it and release when finished. Drag to move it.
+- Speech to text with Whisper (Groq, free key), then AI clean-up: removes um/uh, fixes false starts and self-corrections, adds punctuation and paragraphs.
+- Styles: Off (raw), Clean, Formal, Casual. British or American spelling. Language auto or fixed.
+- Dictionary of names and words to spell correctly.
+- Inserts by paste or by setting the text; copies to the clipboard if a box won't accept it.
+- Try-it box and history of the last 50 dictations in the app.
+- Footer: Built by M0PTN | v1.0 | Update, plus automatic "Update available" banner.
