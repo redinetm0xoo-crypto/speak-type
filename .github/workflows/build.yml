@@ -1,0 +1,66 @@
+name: Build and release APK
+
+# Runs on every commit to main. Builds a signed APK and, if this version's tag (e.g. v1.1)
+# doesn't exist yet, publishes a GitHub release with the APK attached.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Read version
+        id: ver
+        run: |
+          V=$(grep -oP "appVersionName = '\K[0-9.]+" app/build.gradle)
+          echo "name=$V" >> "$GITHUB_OUTPUT"
+          echo "Version $V"
+
+      - name: Build signed APK
+        env:
+          APP_KEYSTORE_B64: ${{ secrets.APP_KEYSTORE_B64 }}
+          APP_STORE_PASS: ${{ secrets.APP_STORE_PASS }}
+          APP_KEY_PASS: ${{ secrets.APP_STORE_PASS }}
+          APP_KEY_ALIAS: speaktype
+        run: |
+          test -n "$APP_KEYSTORE_B64" || { echo "Missing APP_KEYSTORE_B64 secret"; exit 1; }
+          echo "$APP_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/app.jks"
+          export APP_KEYSTORE="$RUNNER_TEMP/app.jks"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          gradle assembleRelease --no-daemon
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/SpeakType-v${{ steps.ver.outputs.name }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpeakType-v${{ steps.ver.outputs.name }}
+          path: out/*.apk
+
+      - name: Publish GitHub release (only if this version is new)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.ver.outputs.name }}"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists - not replacing it. Bump the version to publish."
+          else
+            awk -v t="$TAG" 'BEGIN{p=0} $1==t{p=1} p&&/^$/{exit} p' app/src/main/assets/version_history.txt > notes.txt
+            gh release create "$TAG" out/*.apk --title "Speak Type $TAG" --notes-file notes.txt
+          fi
