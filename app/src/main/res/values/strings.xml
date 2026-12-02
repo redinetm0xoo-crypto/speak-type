@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acc_desc">Shows the Speak Type mic bubble when you are typing in a text box, and types what you say into that box. Speak Type only reads which text box is active and its text so it can insert your words; nothing is collected or sent anywhere except the recording you make, which goes to your chosen speech-to-text service.</string>
+</resources>
