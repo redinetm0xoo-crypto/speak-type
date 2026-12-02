@@ -7,6 +7,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.PixelFormat;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -279,8 +280,11 @@ public class BubbleService extends AccessibilityService {
                 Transcriber.Result res = Transcriber.run(prefs, r.file);
                 h.post(() -> {
                     if (!res.text.isEmpty()) {
-                        insert(res.text);
+                        AccessibilityNodeInfo n = insert(res.text);
                         prefs.addHistory(res.raw, res.text);
+                        if (res.pressEnter) h.postDelayed(() -> pressEnter(n), 250);
+                    } else if (res.pressEnter) {
+                        pressEnter(target);
                     } else {
                         toast("Didn't catch that.");
                     }
@@ -299,13 +303,29 @@ public class BubbleService extends AccessibilityService {
         evaluate();
     }
 
-    void insert(String text) {
+    /** Presses the keyboard's Enter / Send key in the box ("send it" / "press enter"). Android 11+ only. */
+    void pressEnter(AccessibilityNodeInfo n) {
+        if (Build.VERSION.SDK_INT < 30) {
+            toast("Press Enter yourself (Android 11 or newer can do this automatically).");
+            return;
+        }
+        boolean ok = false;
+        try {
+            if (n != null && !n.refresh()) n = null;
+            if (n == null) n = focused();
+            if (n != null && Build.VERSION.SDK_INT >= 30) ok = n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId());
+        } catch (Exception ignored) { }
+        if (!ok) toast("This box has no Enter/Send action. Press it yourself.");
+    }
+
+    /** Types the text into the active box. Returns the box (or null if it was only copied). */
+    AccessibilityNodeInfo insert(String text) {
         AccessibilityNodeInfo n = target;
         if (n != null) {
             try { if (!n.refresh()) n = null; } catch (Exception e) { n = null; }
         }
         if (n == null || !n.isEditable()) n = focused();
-        if (n == null || !n.isEditable()) { copyOnly(text); return; }
+        if (n == null || !n.isEditable()) { copyOnly(text); return null; }
 
         // Work out what's already in the box and where the cursor is, to add a space if needed.
         CharSequence cs = n.getText();
@@ -328,7 +348,8 @@ public class BubbleService extends AccessibilityService {
             ok = setText(n, existing, s, en, t);
             if (!ok) ok = paste(n, t);
         }
-        if (!ok) copyOnly(text);
+        if (!ok) { copyOnly(text); return null; }
+        return n;
     }
 
     boolean paste(AccessibilityNodeInfo n, String t) {
