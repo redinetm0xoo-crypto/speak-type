@@ -11,6 +11,8 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Speech to text, then clean-up, using any OpenAI-compatible API (Groq by default).
@@ -21,20 +23,40 @@ public class Transcriber {
 
     static class Result {
         final String raw, text;
-        Result(String raw, String text) { this.raw = raw; this.text = text; }
+        final boolean pressEnter;   // dictation ended with "send it" / "press enter"
+        Result(String raw, String text, boolean pressEnter) { this.raw = raw; this.text = text; this.pressEnter = pressEnter; }
+    }
+
+    // "press enter" / "hit enter" / "press return" as the last words.
+    static final Pattern END_ENTER = Pattern.compile("(?i)(^|[\\s.!?,;:]+)(press|hit)\\s+(enter|return)[\\s.!?]*$");
+    // "send it" only as its own last sentence (after a pause/punctuation) or on its own,
+    // so "could you send it" in the middle of a message doesn't send.
+    static final Pattern END_SEND = Pattern.compile("(?i)(^\\s*|[.!?,;:]\\s*)send\\s+it[\\s.!?]*$");
+
+    /** If the words end with an Enter command, returns them without it (and sets out[0]=true). */
+    static String stripEnterCommand(String raw, boolean[] out) {
+        String t = raw.trim();
+        Matcher m = END_ENTER.matcher(t);
+        if (!m.find()) { m = END_SEND.matcher(t); if (!m.find()) return raw; }
+        out[0] = true;
+        String rest = t.substring(0, m.start()).trim();
+        if (m.group(1) != null && m.group(1).trim().matches("[.!?]+")) rest = rest + m.group(1).trim();
+        return rest;
     }
 
     static Result run(Prefs p, File audio) throws Exception {
         if (p.key().isEmpty()) throw new Exception("No API key. Open Speak Type and add your key.");
-        String raw = transcribe(p, audio);
-        if (raw.isEmpty()) return new Result("", "");
+        String heard = transcribe(p, audio);
+        boolean[] enter = new boolean[1];
+        String raw = stripEnterCommand(heard, enter);
+        if (raw.isEmpty()) return new Result(heard, "", enter[0]);
         String out;
         try {
             out = cleanup(p, raw);
         } catch (Exception e) {
             out = raw;   // clean-up failed: still type what was heard
         }
-        return new Result(raw, out);
+        return new Result(heard, out, enter[0]);
     }
 
     // ---------- 1. Whisper ----------
