@@ -5,8 +5,8 @@ plugins {
 // VERSION: bump BOTH on every release.
 //   appVersionCode - whole number, must always go up (Android refuses to install a lower or equal one over the top).
 //   appVersionName - what people see ("1.0"). Must match the GitHub release tag without the "v" (tag v1.0 -> "1.0").
-def appVersionCode = 1
-def appVersionName = '1.0'
+def appVersionCode = 2
+def appVersionName = '1.1'
 
 android {
     namespace 'uk.m0ptn.speaktype'
