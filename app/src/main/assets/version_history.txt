@@ -1,3 +1,8 @@
+v1.1 - 2 Dec 2026
+- New: end with "send it" or "press enter" and Speak Type types your words, then presses Enter/Send for you
+  (e.g. sends the WhatsApp message). "Send it" only counts as its own last sentence, so "could you send it"
+  in a message doesn't send. Needs Android 11 or newer; older phones get a reminder to press it yourself.
+
 v1.0 - 1 Dec 2026
 First release.
 - Floating mic bubble appears over any app when a text box is active and the keyboard is open.
