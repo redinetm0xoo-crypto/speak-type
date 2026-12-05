@@ -1,3 +1,7 @@
+v1.2 - 5 Dec 2026
+- New: Speak Type tile for the quick settings panel. One tap turns the bubble off (e.g. before opening HSBC,
+  which won't run while it is on). With a one-off PC setup (adb, see the app) the tile also turns it back on.
+
 v1.1 - 2 Dec 2026
 - New: end with "send it" or "press enter" and Speak Type types your words, then presses Enter/Send for you
   (e.g. sends the WhatsApp message). "Send it" only counts as its own last sentence, so "could you send it"
