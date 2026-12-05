@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
     final ExecutorService pool = Executors.newFixedThreadPool(2);
     Prefs prefs;
 
-    TextView tvUpdate, tvBubbleStatus, tvMicStatus, tvKeyStatus, btnTry;
+    TextView tvUpdate, tvBubbleStatus, tvMicStatus, tvKeyStatus, btnTry, tvTileStatus;
     EditText etKey, etDict, etLang, etBase, etStt, etLlm, etTry;
     LinearLayout historyBox;
     Recorder tryRec;
@@ -263,6 +263,7 @@ public class MainActivity extends Activity {
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         buildSetup(content);
+        buildBanking(content);
         buildStyle(content);
         buildTry(content);
         buildDictionary(content);
@@ -335,6 +336,29 @@ public class MainActivity extends Activity {
         });
         note(c, "The bubble appears at the side of the screen when you tap into a text box and the keyboard opens. "
                 + "Tap it to talk and tap again to stop, or hold it while you talk. Drag it to move it.");
+    }
+
+    static final String ADB_GRANT = "adb shell pm grant uk.m0ptn.speaktype android.permission.WRITE_SECURE_SETTINGS";
+
+    void buildBanking(LinearLayout content) {
+        LinearLayout c = card(content, "Banking apps (HSBC etc.)");
+        note(c, "Some banking apps won't open while the bubble is on. Add the Speak Type tile to your quick settings: "
+                + "pull down from the top of the screen twice, tap the pencil (Edit), and drag \"Speak Type\" into your tiles. "
+                + "Then one tap turns the bubble off before banking.");
+        tvTileStatus = text(14, TX, true);
+        c.addView(tvTileStatus);
+        note(c, "Turning it back ON from the tile needs a one-off setup from a PC with a USB cable "
+                + "(Google's free adb tool, about 5 minutes; steps in ONE-TAP-ON-SETUP.md on the Speak Type GitHub page). "
+                + "Run this once with the phone connected:");
+        TextView cmd = text(12, ACC, false);
+        cmd.setTypeface(Typeface.MONOSPACE);
+        cmd.setText(ADB_GRANT);
+        cmd.setTextIsSelectable(true);
+        cmd.setBackground(round(BG, 8));
+        cmd.setPadding(dp(10), dp(8), dp(10), dp(8));
+        c.addView(cmd);
+        button(c, "Copy command", false, v -> copy(ADB_GRANT));
+        note(c, "Without the setup the tile still turns the bubble off; tapping it again opens the switch in Accessibility settings.");
     }
 
     void buildStyle(LinearLayout content) {
@@ -428,6 +452,11 @@ public class MainActivity extends Activity {
         boolean m = micAllowed();
         tvMicStatus.setText(m ? "✓ Microphone allowed" : "✗ Microphone not allowed yet");
         tvMicStatus.setTextColor(m ? GOOD : BAD);
+        if (tvTileStatus != null) {
+            boolean g = ToggleTile.canSwitchOn(this);
+            tvTileStatus.setText(g ? "✓ One-tap ON is set up" : "✗ One-tap ON not set up yet (tile can still turn it off)");
+            tvTileStatus.setTextColor(g ? GOOD : MUT);
+        }
         boolean k = !prefs.key().isEmpty();
         tvKeyStatus.setText(k ? "✓ API key saved" : "✗ No API key yet");
         tvKeyStatus.setTextColor(k ? GOOD : BAD);
