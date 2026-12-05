@@ -3,6 +3,7 @@ package uk.m0ptn.speaktype;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.StatusBarManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
@@ -11,7 +12,9 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -345,6 +348,7 @@ public class MainActivity extends Activity {
         note(c, "Some banking apps won't open while the bubble is on. Add the Speak Type tile to your quick settings: "
                 + "pull down from the top of the screen twice, tap the pencil (Edit), and drag \"Speak Type\" into your tiles. "
                 + "Then one tap turns the bubble off before banking.");
+        if (Build.VERSION.SDK_INT >= 33) button(c, "Add the Speak Type tile", true, v -> addTile());
         tvTileStatus = text(14, TX, true);
         c.addView(tvTileStatus);
         note(c, "Turning it back ON from the tile needs a one-off setup from a PC with a USB cable "
@@ -359,6 +363,25 @@ public class MainActivity extends Activity {
         c.addView(cmd);
         button(c, "Copy command", false, v -> copy(ADB_GRANT));
         note(c, "Without the setup the tile still turns the bubble off; tapping it again opens the switch in Accessibility settings.");
+    }
+
+    /** Asks Android to add the tile to the quick settings panel (Android 13+), instead of finding it in Edit. */
+    void addTile() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        try {
+            StatusBarManager sbm = getSystemService(StatusBarManager.class);
+            sbm.requestAddTileService(new ComponentName(this, ToggleTile.class), "Speak Type",
+                    Icon.createWithResource(this, R.drawable.ic_tile), getMainExecutor(), result -> {
+                        String msg;
+                        if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED) msg = "Tile added. Swipe down to see it.";
+                        else if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) msg = "The tile is already in your quick panel (swipe down twice and look through the pages).";
+                        else if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED) msg = "Tile not added.";
+                        else msg = "Android couldn't add the tile (code " + result + "). Add it from the quick panel's Edit screen.";
+                        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    });
+        } catch (Exception e) {
+            Toast.makeText(this, "Couldn't ask Android to add the tile: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     void buildStyle(LinearLayout content) {
