@@ -1,3 +1,7 @@
+v1.3 - 5 Dec 2026
+- New: "Add the Speak Type tile" button (Banking apps card) asks Android to put the tile in your quick panel,
+  so you don't have to find it in the Edit screen (Android 13+).
+
 v1.2 - 5 Dec 2026
 - New: Speak Type tile for the quick settings panel. One tap turns the bubble off (e.g. before opening HSBC,
   which won't run while it is on). With a one-off PC setup (adb, see the app) the tile also turns it back on.
